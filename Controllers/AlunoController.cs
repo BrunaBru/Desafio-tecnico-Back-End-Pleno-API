@@ -2,6 +2,7 @@
 using Desafio_técnico_Back_End_Pleno_API.DTOs;
 using Desafio_técnico_Back_End_Pleno_API.Enum;
 using Desafio_técnico_Back_End_Pleno_API.Models;
+using Desafio_técnico_Back_End_Pleno_API.Service;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 
@@ -11,32 +12,18 @@ namespace Desafio_técnico_Back_End_Pleno_API.Controllers
     [Route("api/alunos")]
     public class AlunoController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly AlunoService _service;
 
-        public AlunoController(AppDbContext context)
+        public AlunoController(AlunoService context)
         {
-            _context = context;
+            _service = context;
         }
 
         [HttpPost("post")]
         [Consumes("application/x-www-form-urlencoded", "multipart/form-data")]
         public IActionResult Post([FromForm] AlunoDto aluno)
-        {
-            var novoAluno = new Alunos
-            {
-                NomeAluno = aluno.NomeAluno,
-                TipoPlano = aluno.TipoPlano,
-                CapacidadeDeAulasDoPlano = aluno.TipoPlano switch
-                {
-                    TipoPlanoEnum.Mensal => 12,
-                    TipoPlanoEnum.Trimestral => 20,
-                    TipoPlanoEnum.Anual => 30,
-                    _ => 0
-                }
-            };
-
-            _context.Alunos.Add(novoAluno);
-            _context.SaveChanges();
+        {            
+            var novoAluno = _service.CadastroAluno(aluno);
 
             return CreatedAtAction(nameof(GetById), new { id = novoAluno.Id }, novoAluno);
         }
@@ -44,7 +31,7 @@ namespace Desafio_técnico_Back_End_Pleno_API.Controllers
         [HttpGet("{id:int}")]
         public IActionResult GetById(int id)
         {
-            var aluno = _context.Alunos.FirstOrDefault(a => a.Id == id);
+            var aluno = _service.GetById(id);
 
             if (aluno == null) return NotFound();
 
@@ -54,30 +41,24 @@ namespace Desafio_técnico_Back_End_Pleno_API.Controllers
         [HttpPut("{id:int}")]
         public IActionResult Put(int id, [FromBody] AlunoDto dto)
         {
-            var aluno = _context.Alunos.FirstOrDefault(a => a.Id == id);
+            var (sucesso, mensagem, aluno) = _service.AtualizarAluno(id, dto);
 
-            if (aluno == null)
-                return NotFound(new { message = "Aluno não encontrado" });
+            if (!sucesso)
+                return NotFound(new { message = mensagem });
 
-            aluno.NomeAluno = dto.NomeAluno;
-            _context.SaveChanges();
-
-
-            return Ok(aluno);
+            return Ok(new { message = mensagem, aluno });
         }
 
 
         [HttpDelete("{id:int}")]
         public IActionResult Delete(int id)
         {
-            var aluno = _context.Alunos.FirstOrDefault(a => a.Id == id);
+            var aluno = _service.GetById(id);
 
             if (aluno == null)
                 return NotFound(new { message = "Aluno não encontrado" });
 
-            _context.Alunos.Remove(aluno);
-            _context.SaveChanges();
-
+            _service.Delete(aluno);
             return NoContent();
         }
 

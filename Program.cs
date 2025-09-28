@@ -23,6 +23,9 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<AgendamentoDoAlunoService>();
+builder.Services.AddScoped<AlunoService>();
+builder.Services.AddScoped<AulaService>();
+builder.Services.AddScoped<RelatorioPorAlunoService>();
 
 var app = builder.Build();
 
